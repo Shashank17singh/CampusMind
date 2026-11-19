@@ -84,7 +84,10 @@ def draft_for_document(
     prompt = f"Write {limit} questions.\n\n<document title={title!r}>\n{text[:6000]}\n</document>"
     try:
         reply, _ = llm.complete_json(
-            [ChatMessage("user", prompt)], DraftReply, system=DRAFT_SYSTEM, max_tokens=1200
+            [ChatMessage("user", prompt)],
+            DraftReply,
+            system=DRAFT_SYSTEM,
+            max_tokens=1200,
         )
     except LLMError as exc:
         print(f"Skipped {title}: {exc}", file=sys.stderr)
@@ -121,10 +124,11 @@ def main() -> None:
     parser.add_argument("--per-document", type=int, default=3)
     args = parser.parse_args()
 
+    from sqlalchemy import select
+
     from app.db import session_scope
     from app.llm import get_llm
     from app.models import ChunkMeta, Document
-    from sqlalchemy import select
 
     llm = get_llm()
     questions: list[LabelledQuestion] = []

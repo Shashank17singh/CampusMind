@@ -64,6 +64,8 @@ def corpus_key(config: Config) -> tuple[int, str]:
 
 def build_corpus(config: Config, work_dir: Path) -> Any:
     """Re-ingest every document under this configuration, and return a retriever."""
+    from sqlalchemy import select
+
     from app.config import get_settings
     from app.db import get_session_factory
     from app.ingestion.ocr import TesseractOcr
@@ -77,7 +79,6 @@ def build_corpus(config: Config, work_dir: Path) -> Any:
     from app.vectorstore.hybrid import HybridRetriever
     from app.vectorstore.indexer import VectorIndexer
     from app.vectorstore.rerank import CrossEncoderReranker
-    from sqlalchemy import select
 
     settings = get_settings().model_copy(
         update={
@@ -118,7 +119,12 @@ def score_config(retriever: Any, questions: list[Any], mode: str, k: int = 5) ->
     runs = []
     for item in questions:
         hits = retriever.retrieve(item.question, k=k, mode=SearchMode(mode)).chunks
-        runs.append(([str(chunk.document_id) for chunk in hits], set(item.relevant_document_ids)))
+        runs.append(
+            (
+                [str(chunk.document_id) for chunk in hits],
+                set(item.relevant_document_ids),
+            )
+        )
     scores = score_runs(runs)
     return {
         "precision": scores.precision,
@@ -146,7 +152,10 @@ def run_grid(grid: list[Config], questions: list[Any], work_dir: Path) -> list[d
             current = key
         scores = score_config(retriever, answerable, config.mode)
         rows.append({"experiment": config.experiment, "name": config.name, **scores})
-        print(f"{config.experiment}/{config.name}: {scores['recall']:.3f} recall", flush=True)
+        print(
+            f"{config.experiment}/{config.name}: {scores['recall']:.3f} recall",
+            flush=True,
+        )
     return rows
 
 

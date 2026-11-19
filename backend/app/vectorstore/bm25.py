@@ -47,7 +47,7 @@ _EXPANSIONS: dict[str, list[str]] = {
 
 
 def tokenize(text: str) -> list[str]:
-    """Expand abbreviations and split lowercase text on non-alphanumeric characters."""
+    """Lowercase and split on anything that is not a letter or digit, expanding common abbreviations."""
     raw_tokens = _TOKEN.findall(text.lower())
     result = list(raw_tokens)
     for token in raw_tokens:

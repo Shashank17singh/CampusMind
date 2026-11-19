@@ -142,7 +142,7 @@ class RagPipeline:
                 )
             )
         if not citations and answer.strip() and NOT_FOUND.lower() not in answer.lower() and chunks:
-            # If the answer omits citation brackets,
+            # Fallback: if the small LLM answered from the retrieved context but omitted [n] brackets,
             # attach the top retrieved chunk as citation so the user sees the source document.
             top_chunk = chunks[0]
             citations.append(

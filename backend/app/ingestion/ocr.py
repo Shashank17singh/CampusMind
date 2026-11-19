@@ -81,6 +81,7 @@ class TesseractOcr:
         self._tessdata_dir = tessdata_dir
         if self._tessdata_dir:
             import os
+
             os.environ["TESSDATA_PREFIX"] = str(self._tessdata_dir)
 
     def image_to_text(self, image: Image.Image) -> str:

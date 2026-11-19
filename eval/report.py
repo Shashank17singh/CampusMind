@@ -105,7 +105,10 @@ def bar_chart(group: list[dict[str, Any]], title: str, path: Path, synthetic: bo
 
 
 def write_report(
-    rows: list[dict[str, Any]], output: Path, synthetic: bool = False, questions: int = 0
+    rows: list[dict[str, Any]],
+    output: Path,
+    synthetic: bool = False,
+    questions: int = 0,
 ) -> None:
     """Write the CSV, tables and charts."""
     output.mkdir(parents=True, exist_ok=True)
