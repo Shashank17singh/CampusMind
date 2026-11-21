@@ -35,6 +35,33 @@ _EXPANSIONS: dict[str, list[str]] = {
     "sem": ["semester", "सेमेस्टर"],
     "sems": ["semester", "सेमेस्टर"],
     "btech": ["b", "tech"],
+    "mtech": ["m", "tech"],
+    "ba": ["bachelor", "arts", "बीए"],
+    "ma": ["master", "arts", "एमए"],
+    "bsc": ["bachelor", "science", "बीएससी"],
+    "msc": ["master", "science", "एमएससी"],
+    "bcom": ["bachelor", "commerce", "बीकॉम"],
+    "mcom": ["master", "commerce", "एमकॉम"],
+    "bba": ["bachelor", "business", "administration"],
+    "mba": ["master", "business", "administration"],
+    "llb": ["law", "laws", "एलएलबी", "विधि"],
+    "llm": ["master", "laws", "law", "एलएलएम"],
+    "bed": ["bachelor", "education", "बीएड"],
+    "med": ["master", "education", "एमएड"],
+    "bca": ["bachelor", "computer", "applications"],
+    "mca": ["master", "computer", "applications"],
+    "bpharm": ["bachelor", "pharmacy"],
+    "bva": ["bachelor", "visual", "arts", "fine", "arts"],
+    "mva": ["master", "visual", "arts"],
+    "phd": ["doctorate", "research"],
+    "arts": ["कला", "humanities", "social", "sciences"],
+    "science": ["विज्ञान", "sciences"],
+    "commerce": ["वाणिज्य", "business"],
+    "law": ["विधि", "कानून", "legal"],
+    "education": ["शिक्षा", "training"],
+    "library": ["पुस्तकालय", "tagore", "books"],
+    "scholarship": ["छात्रवृत्ति", "financial", "aid"],
+    "placement": ["placements", "jobs", "internships", "recruiters"],
     "1st": ["first", "1", "i", "प्रथम", "पहला"],
     "2nd": ["second", "2", "ii", "द्वितीय", "दूसरा"],
     "3rd": ["third", "3", "iii", "तृतीय", "तीसरा"],
@@ -75,7 +102,7 @@ _EXPANSIONS: dict[str, list[str]] = {
 
 
 def tokenize(text: str) -> list[str]:
-    """Lowercase and split on anything that is not a letter or digit, expanding common abbreviations."""
+    """Expand abbreviations and split lowercase text on non-alphanumeric characters."""
     raw_tokens = _TOKEN.findall(text.lower())
     result = list(raw_tokens)
     for token in raw_tokens:
