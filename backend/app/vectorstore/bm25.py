@@ -60,8 +60,10 @@ _EXPANSIONS: dict[str, list[str]] = {
     "law": ["विधि", "कानून", "legal"],
     "education": ["शिक्षा", "training"],
     "library": ["पुस्तकालय", "tagore", "books"],
+    "hostel": ["छात्रावास", "हॉस्टल", "mess", "allotment"],
     "scholarship": ["छात्रवृत्ति", "financial", "aid"],
     "placement": ["placements", "jobs", "internships", "recruiters"],
+    "admission": ["admissions", "प्रवेश", "दाखिला", "counselling"],
     "1st": ["first", "1", "i", "प्रथम", "पहला"],
     "2nd": ["second", "2", "ii", "द्वितीय", "दूसरा"],
     "3rd": ["third", "3", "iii", "तृतीय", "तीसरा"],
@@ -91,9 +93,7 @@ _EXPANSIONS: dict[str, list[str]] = {
     "परिणाम": ["result", "results"],
     "semester": ["sem", "सेमेस्टर"],
     "सेमेस्टर": ["semester", "sem"],
-    "admission": ["admissions", "प्रवेश", "दाखिला"],
     "प्रवेश": ["admission", "admissions"],
-    "hostel": ["छात्रावास", "हॉस्टल"],
     "छात्रावास": ["hostel"],
     "holiday": ["holidays", "अवकाश", "छुट्टी"],
     "छुट्टी": ["holiday", "holidays", "अवकाश"],
@@ -102,7 +102,7 @@ _EXPANSIONS: dict[str, list[str]] = {
 
 
 def tokenize(text: str) -> list[str]:
-    """Expand abbreviations and split lowercase text on non-alphanumeric characters."""
+    """Lowercase and split on anything that is not a letter or digit, expanding common abbreviations."""
     raw_tokens = _TOKEN.findall(text.lower())
     result = list(raw_tokens)
     for token in raw_tokens:
