@@ -389,8 +389,16 @@ class TestReviewSheet:
 
     def test_a_hand_written_multi_hop_row_is_accepted(self, tmp_path: Path) -> None:
         sheet = self._sheet_with_row(
-            tmp_path, ["", "y", "multi-hop", "Which rule and course?", "Both", "",
-                       "ordinance.pdf; syllabus.pdf"]
+            tmp_path,
+            [
+                "",
+                "y",
+                "multi-hop",
+                "Which rule and course?",
+                "Both",
+                "",
+                "ordinance.pdf; syllabus.pdf",
+            ],
         )
         kept = import_sheet(sheet, self.IDS)
         assert kept[0].category == "multi-hop"

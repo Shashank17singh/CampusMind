@@ -98,7 +98,8 @@ def add_conversation(db: Session, user: User, **fields: object) -> Conversation:
 
 @pytest.fixture
 def started_conversation(
-    api: TestClient, make_user: Callable[..., User],
+    api: TestClient,
+    make_user: Callable[..., User],
 ) -> tuple[User, dict]:
     user = make_user()
     conversation = start(api, user)

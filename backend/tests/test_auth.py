@@ -1041,7 +1041,9 @@ class TestSharedDepartmentSettings:
 
 class TestRosterDepartment:
     @pytest.fixture
-    def roster_student(self, make_user: Callable[..., User], monkeypatch: pytest.MonkeyPatch) -> User:
+    def roster_student(
+        self, make_user: Callable[..., User], monkeypatch: pytest.MonkeyPatch
+    ) -> User:
         monkeypatch.setattr(get_settings(), "registration_mode", "roster")
         return make_user(department="CSE-AI")
 
