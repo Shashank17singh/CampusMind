@@ -17,8 +17,8 @@ from app.email import get_email_sender
 from app.main import create_app
 from app.models import User
 from tests.conftest import auth_header
-from tests.helpers import SpyMailer
 from tests.google_support import FakeGoogle, configure_google
+from tests.helpers import SpyMailer
 
 V1 = "/api/v1"
 CLIENT_ID = "client-123.apps.googleusercontent.com"
