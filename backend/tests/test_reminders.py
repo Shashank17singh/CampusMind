@@ -523,9 +523,7 @@ class TestRecurrence:
 
     @pytest.fixture
     def weekly_reminder(self, db: Session, make_user: Callable[..., User]) -> Reminder:
-        return make_reminder(
-            db, make_user(), due_at=NOW + timedelta(days=1), recurrence="weekly"
-        )
+        return make_reminder(db, make_user(), due_at=NOW + timedelta(days=1), recurrence="weekly")
 
     def test_due_date_moves_forward_after_it_passes(
         self, db: Session, weekly_reminder: Reminder
