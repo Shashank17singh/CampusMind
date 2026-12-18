@@ -380,29 +380,23 @@ class TestReviewSheet:
         assert kept[0].verified is True
         assert kept[0].relevant_document_ids == ["d1"]
 
-    def test_a_hand_written_multi_hop_row_is_accepted(self, tmp_path: Path) -> None:
+    def _sheet_with_row(self, tmp_path: Path, row: list[str]) -> Path:
         sheet = tmp_path / "review.csv"
         export_sheet([], self.IDS, sheet)
         with sheet.open("a", newline="", encoding="utf-8-sig") as handle:
-            csv.writer(handle).writerow(
-                [
-                    "",
-                    "y",
-                    "multi-hop",
-                    "Which rule and course?",
-                    "Both",
-                    "",
-                    "ordinance.pdf; syllabus.pdf",
-                ]
-            )
+            csv.writer(handle).writerow(row)
+        return sheet
+
+    def test_a_hand_written_multi_hop_row_is_accepted(self, tmp_path: Path) -> None:
+        sheet = self._sheet_with_row(
+            tmp_path, ["", "y", "multi-hop", "Which rule and course?", "Both", "",
+                       "ordinance.pdf; syllabus.pdf"]
+        )
         kept = import_sheet(sheet, self.IDS)
         assert kept[0].category == "multi-hop"
         assert kept[0].relevant_document_ids == ["d1", "d2"]
 
     def test_an_unknown_document_name_is_reported(self, tmp_path: Path) -> None:
-        sheet = tmp_path / "review.csv"
-        export_sheet([], self.IDS, sheet)
-        with sheet.open("a", newline="", encoding="utf-8-sig") as handle:
-            csv.writer(handle).writerow(["", "y", "factual", "Q?", "A", "", "missing.pdf"])
+        sheet = self._sheet_with_row(tmp_path, ["", "y", "factual", "Q?", "A", "", "missing.pdf"])
         with pytest.raises(ValueError, match="missing.pdf"):
             import_sheet(sheet, self.IDS)

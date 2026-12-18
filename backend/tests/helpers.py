@@ -156,3 +156,18 @@ class FakeIndexer:
 
     def mark_superseded(self, document_id: uuid.UUID) -> None:
         self.superseded.add(document_id)
+
+
+class SpyMailer:
+    """Keeps sent messages, and can read tokens out of the links."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, str, str]] = []
+
+    def send(self, to: str, subject: str, body: str, message_id: str | None = None) -> None:
+        self.sent.append((to, subject, body))
+
+    def last_token(self) -> str:
+        found = re.search(r"token=(\S+)", self.sent[-1][2])
+        assert found is not None
+        return found.group(1)

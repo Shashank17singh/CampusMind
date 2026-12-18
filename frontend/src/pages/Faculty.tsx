@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api, errorMessage } from "../api/client";
+import { DocumentList } from "../components/DocumentTable";
 import type { Assignment, DocumentRecord, Page, UploadResult } from "../api/types";
 import {
   Button,
@@ -189,71 +190,6 @@ export function UploadPanel() {
   );
 }
 
-function MyDocuments() {
-  const queryClient = useQueryClient();
-  const documents = useQuery({
-    queryKey: ["documents", "mine"],
-    queryFn: () =>
-      api
-        .get<Page<DocumentRecord>>("/documents", { params: { mine: true, limit: 100 } })
-        .then((response) => response.data),
-  });
-  const remove = useMutation({
-    mutationFn: (id: string) => api.delete(`/documents/${id}`),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["documents"] }),
-  });
-  const reingest = useMutation({
-    mutationFn: (id: string) => api.post(`/documents/${id}/reingest`),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["documents"] }),
-  });
-
-  if (documents.isLoading) return <SkeletonRows label="Loading documents" />;
-  if (documents.isError) {
-    return <ErrorState error={documents.error} onRetry={() => void documents.refetch()} />;
-  }
-  if (!documents.data?.items.length) {
-    return <EmptyState title="No documents yet">Upload a circular or syllabus above.</EmptyState>;
-  }
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <caption className="sr-only">My documents</caption>
-        <thead>
-          <tr className="border-b border-rule text-left">
-            <th scope="col" className="py-2 font-medium">Title</th>
-            <th scope="col" className="py-2 font-medium">Type</th>
-            <th scope="col" className="py-2 font-medium">Status</th>
-            <th scope="col" className="py-2 text-right font-medium">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {documents.data.items.map((document) => (
-            <tr key={document.id} className="border-b border-rule">
-              <td className="py-2 pr-3">{document.title}</td>
-              <td className="py-2 pr-3">{document.doc_type ?? "Untagged"}</td>
-              <td className="py-2 pr-3">{STATUS_LABELS[document.status]}</td>
-              <td className="py-2 text-right">
-                <Button variant="ghost" aria-label={`Re-ingest ${document.title}`} onClick={() => reingest.mutate(document.id)}>
-                  Re-ingest
-                </Button>
-                <Button
-                  variant="ghost"
-                  aria-label={`Delete ${document.title}`}
-                  onClick={() => {
-                    if (window.confirm(`Delete "${document.title}"?`)) remove.mutate(document.id);
-                  }}
-                >
-                  Delete
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function Assignments() {
   const user = useAuth((state) => state.user);
   const queryClient = useQueryClient();
@@ -387,7 +323,11 @@ export function FacultyPage() {
       {tab === "documents" ? (
         <>
           <UploadPanel />
-          <MyDocuments />
+          <DocumentList
+            scope="mine"
+            formatStatus={(status) => STATUS_LABELS[status]}
+            emptyMessage="Upload a circular or syllabus above."
+          />
         </>
       ) : (
         <Assignments />

@@ -7,7 +7,6 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import httpx
-import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -19,35 +18,17 @@ from app.config import get_settings
 from app.main import create_app
 from app.models import AuditLog, User
 from app.models.base import utcnow
+from tests.google_support import FakeGoogle, configure_google
 
 V1 = "/api/v1"
 CLIENT_ID = "client-123.apps.googleusercontent.com"
 REDIRECT = "http://testserver/api/v1/auth/google/callback"
 
 
-class FakeGoogle:
-    """Stands in for Google's token endpoint and records what it was sent."""
-
-    def __init__(self) -> None:
-        self.claims: dict[str, Any] = {}
-        self.requests: list[dict[str, list[str]]] = []
-        self.status = 200
-
-    def handler(self, request: httpx.Request) -> httpx.Response:
-        form = parse_qs(request.content.decode())
-        self.requests.append(form)
-        if self.status != 200:
-            return httpx.Response(self.status, json={"error": "invalid_grant"})
-        id_token = jwt.encode(self.claims, "google-signs-this", algorithm="HS256")
-        return httpx.Response(200, json={"id_token": id_token, "access_token": "unused"})
-
-
 @pytest.fixture
 def google_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    configure_google(monkeypatch, CLIENT_ID, REDIRECT)
     settings = get_settings()
-    monkeypatch.setattr(settings, "google_client_id", CLIENT_ID)
-    monkeypatch.setattr(settings, "google_client_secret", "secret")
-    monkeypatch.setattr(settings, "google_redirect_uri", REDIRECT)
     monkeypatch.setattr(settings, "allowed_email_domain", "college.edu")
     monkeypatch.setattr(settings, "frontend_url", "http://app.test")
 

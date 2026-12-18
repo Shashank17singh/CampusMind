@@ -7,6 +7,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 
+from app.api.profile_fields import DepartmentField, SectionField, SemesterField
 from app.api.users import UserOut
 from app.audit import record_audit
 from app.auth import google, service
@@ -49,9 +50,9 @@ class RegisterRequest(BaseModel):
     password: Password
     full_name: str = Field(min_length=1, max_length=200)
     roll_number: str | None = Field(default=None, max_length=50)
-    department: str | None = Field(default=None, max_length=50)
-    semester: int | None = Field(default=None, ge=1, le=8)
-    section: str | None = Field(default=None, max_length=20)
+    department: DepartmentField | None = None
+    semester: SemesterField | None = None
+    section: SectionField | None = None
 
 
 class MessageOut(BaseModel):

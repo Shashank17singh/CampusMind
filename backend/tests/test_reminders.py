@@ -521,22 +521,24 @@ class TestRecurrence:
         assert tick(NOW + timedelta(days=1, minutes=2))[0] == 0
         assert tick(NOW + timedelta(days=8, minutes=1))[0] == 2
 
-    def test_due_date_moves_forward_after_it_passes(
-        self, db: Session, make_user: Callable[..., User]
-    ) -> None:
-        reminder = make_reminder(
+    @pytest.fixture
+    def weekly_reminder(self, db: Session, make_user: Callable[..., User]) -> Reminder:
+        return make_reminder(
             db, make_user(), due_at=NOW + timedelta(days=1), recurrence="weekly"
         )
+
+    def test_due_date_moves_forward_after_it_passes(
+        self, db: Session, weekly_reminder: Reminder
+    ) -> None:
+        reminder = weekly_reminder
         tick(NOW + timedelta(days=1, minutes=1))
         db.expire_all()
         assert db.get_one(Reminder, reminder.id).due_at == NOW + timedelta(days=8)
 
     def test_downtime_skips_to_the_next_future_occurrence(
-        self, db: Session, make_user: Callable[..., User]
+        self, db: Session, weekly_reminder: Reminder
     ) -> None:
-        reminder = make_reminder(
-            db, make_user(), due_at=NOW + timedelta(days=1), recurrence="weekly"
-        )
+        reminder = weekly_reminder
         tick(NOW + timedelta(days=30))
         db.expire_all()
         assert db.get_one(Reminder, reminder.id).due_at > NOW + timedelta(days=30)

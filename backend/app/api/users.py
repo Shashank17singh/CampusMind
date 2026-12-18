@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import ColumnElement, func, or_, select
 
+from app.api.profile_fields import DepartmentField, SectionField, SemesterField
 from app.audit import record_audit
 from app.auth.deps import CurrentUser, DbSession, require_role
 from app.auth.service import import_students
@@ -45,9 +46,9 @@ class ProfileUpdate(BaseModel):
     """The fields users can change about themselves. Role is deliberately absent."""
 
     full_name: str | None = Field(default=None, min_length=1, max_length=200)
-    department: str | None = Field(default=None, max_length=50)
-    semester: int | None = Field(default=None, ge=1, le=8)
-    section: str | None = Field(default=None, max_length=20)
+    department: DepartmentField | None = None
+    semester: SemesterField | None = None
+    section: SectionField | None = None
     timezone: str | None = None
 
     @field_validator("timezone")

@@ -13,6 +13,7 @@ To compare hosted and local LLMs, run `run_eval.py` once per LLM_PROVIDER.
 """
 
 import argparse
+import gzip
 import json
 import sys
 import tempfile
@@ -196,7 +197,13 @@ def main() -> None:
     add_significance(rows, {"chunk_size": "800", "embedding": "bge-small", "retrieval": "hybrid"})
 
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "experiments.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    report_path = args.output / "experiments.json"
+    archive_path = report_path.with_suffix(".json.gz")
+    if archive_path.exists() and not report_path.exists():
+        with gzip.open(archive_path, "wt", encoding="utf-8") as handle:
+            json.dump(rows, handle, indent=2)
+    else:
+        report_path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
     write_report(rows, args.output, synthetic=synthetic, questions=len(questions))
 
 

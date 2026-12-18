@@ -14,9 +14,9 @@ import {
 } from "recharts";
 
 import { api, errorMessage } from "../api/client";
-import type { DocumentRecord, Overview, Page, QuestionCluster, User } from "../api/types";
+import { DocumentList } from "../components/DocumentTable";
+import type { Overview, Page, QuestionCluster, User } from "../api/types";
 import {
-  Button,
   EmptyState,
   ErrorState,
   PageHeader,
@@ -54,6 +54,36 @@ function ChartBox({ title, children }: { title: string; children: React.ReactEle
         </ResponsiveContainer>
       </div>
     </figure>
+  );
+}
+
+function DailyChart({
+  title,
+  daily,
+  series,
+  color,
+}: {
+  title: string;
+  daily: Overview["daily"];
+  series: "questions" | "active_users";
+  color: string;
+}) {
+  return (
+    <ChartBox title={title}>
+      <LineChart data={daily}>
+        <CartesianGrid stroke="var(--color-rule)" vertical={false} />
+        <XAxis dataKey="day" tick={AXIS} />
+        <YAxis allowDecimals={false} tick={AXIS} width={32} />
+        <Tooltip />
+        <Line
+          type="monotone"
+          dataKey={series}
+          stroke={color}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </LineChart>
+    </ChartBox>
   );
 }
 
@@ -104,36 +134,18 @@ function Analytics() {
         <Figure label="Rated unhelpful" value={String(data.thumbs_down)} />
       </div>
       <div className="grid gap-8 md:grid-cols-2">
-        <ChartBox title="Questions per day">
-          <LineChart data={data.daily}>
-            <CartesianGrid stroke="var(--color-rule)" vertical={false} />
-            <XAxis dataKey="day" tick={AXIS} />
-            <YAxis allowDecimals={false} tick={AXIS} width={32} />
-            <Tooltip />
-            <Line
-              type="monotone"
-              dataKey="questions"
-              stroke="var(--color-accent)"
-              dot={false}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ChartBox>
-        <ChartBox title="Daily active users">
-          <LineChart data={data.daily}>
-            <CartesianGrid stroke="var(--color-rule)" vertical={false} />
-            <XAxis dataKey="day" tick={AXIS} />
-            <YAxis allowDecimals={false} tick={AXIS} width={32} />
-            <Tooltip />
-            <Line
-              type="monotone"
-              dataKey="active_users"
-              stroke="var(--color-ink)"
-              dot={false}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ChartBox>
+        <DailyChart
+          title="Questions per day"
+          daily={data.daily}
+          series="questions"
+          color="var(--color-accent)"
+        />
+        <DailyChart
+          title="Daily active users"
+          daily={data.daily}
+          series="active_users"
+          color="var(--color-ink)"
+        />
         {intents.data && (
           <ChartBox title="Intents">
             <BarChart data={intents.data}>
@@ -316,73 +328,6 @@ function Users() {
   );
 }
 
-function Documents() {
-  const queryClient = useQueryClient();
-  const documents = useQuery({
-    queryKey: ["documents", "all"],
-    queryFn: () =>
-      api
-        .get<Page<DocumentRecord>>("/documents", { params: { limit: 100 } })
-        .then((response) => response.data),
-  });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["documents"] });
-  const remove = useMutation({
-    mutationFn: (id: string) => api.delete(`/documents/${id}`),
-    onSettled: refresh,
-  });
-  const reingest = useMutation({
-    mutationFn: (id: string) => api.post(`/documents/${id}/reingest`),
-    onSettled: refresh,
-  });
-
-  if (documents.isLoading) return <SkeletonRows label="Loading documents" />;
-  if (documents.isError) {
-    return <ErrorState error={documents.error} onRetry={() => void documents.refetch()} />;
-  }
-  if (!documents.data?.items.length) return <EmptyState title="No documents yet" />;
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <caption className="sr-only">All documents</caption>
-        <thead>
-          <tr className="border-b border-rule text-left">
-            <th scope="col" className="py-2 font-medium">Title</th>
-            <th scope="col" className="py-2 font-medium">Department</th>
-            <th scope="col" className="py-2 font-medium">Status</th>
-            <th scope="col" className="py-2 text-right font-medium">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {documents.data.items.map((document) => (
-            <tr key={document.id} className="border-b border-rule">
-              <td className="py-2 pr-3">
-                {document.title}
-                {document.superseded_by_id && <span className="ml-2 text-muted">superseded</span>}
-              </td>
-              <td className="py-2 pr-3">{document.department ?? "College-wide"}</td>
-              <td className="py-2 pr-3">{document.status}</td>
-              <td className="py-2 text-right">
-                <Button variant="ghost" aria-label={`Re-ingest ${document.title}`} onClick={() => reingest.mutate(document.id)}>
-                  Re-ingest
-                </Button>
-                <Button
-                  variant="ghost"
-                  aria-label={`Delete ${document.title}`}
-                  onClick={() => {
-                    if (window.confirm(`Delete "${document.title}"?`)) remove.mutate(document.id);
-                  }}
-                >
-                  Delete
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export function AdminPage() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") as Tab | null) ?? "analytics";
@@ -398,7 +343,7 @@ export function AdminPage() {
       {tab === "analytics" && <Analytics />}
       {tab === "gaps" && <KnowledgeGaps />}
       {tab === "users" && <Users />}
-      {tab === "documents" && <Documents />}
+      {tab === "documents" && <DocumentList scope="all" />}
     </>
   );
 }

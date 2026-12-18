@@ -99,7 +99,7 @@ export interface ParseResult {
   clarification: string | null;
 }
 
-export type DocType = "syllabus" | "circular" | "notice" | "regulation" | "notes" | "contact_list";
+type DocType = "syllabus" | "circular" | "notice" | "regulation" | "notes" | "contact_list";
 
 export interface DocumentRecord {
   id: string;
@@ -130,7 +130,7 @@ export interface SummaryItem {
   pages: number[];
 }
 
-export interface SummaryGroup {
+interface SummaryGroup {
   heading: string;
   items: SummaryItem[];
 }

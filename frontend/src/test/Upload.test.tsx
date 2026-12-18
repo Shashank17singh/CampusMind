@@ -26,6 +26,11 @@ const uploaded = (fields: object) => ({
   ...fields,
 });
 
+function dropPdf() {
+  renderPanel();
+  fireEvent.drop(screen.getByTestId("dropzone"), { dataTransfer: { files: [pdf()] } });
+}
+
 describe("upload", () => {
   beforeEach(() => {
     vi.spyOn(api, "post").mockResolvedValue({ data: uploaded({}) });
@@ -57,8 +62,7 @@ describe("upload", () => {
       config?.onUploadProgress?.({ loaded: 2, total: 4 } as never);
       return new Promise(() => undefined);
     });
-    renderPanel();
-    fireEvent.drop(screen.getByTestId("dropzone"), { dataTransfer: { files: [pdf()] } });
+    dropPdf();
     const bar = await screen.findByRole("progressbar");
     await waitFor(() => expect(bar).toHaveAttribute("aria-valuenow", "50"));
   });
@@ -69,8 +73,7 @@ describe("upload", () => {
       .spyOn(api, "get")
       .mockResolvedValueOnce({ data: { status: "embedding", progress: 70, error_message: null } })
       .mockResolvedValueOnce({ data: { status: "ready", progress: 100, error_message: null } });
-    renderPanel();
-    fireEvent.drop(screen.getByTestId("dropzone"), { dataTransfer: { files: [pdf()] } });
+    dropPdf();
     await screen.findByText(/Queued/);
 
     await act(() => vi.advanceTimersByTimeAsync(2100));
@@ -89,8 +92,7 @@ describe("upload", () => {
     vi.spyOn(api, "get").mockResolvedValue({
       data: { status: "failed", progress: 0, error_message: "This PDF is corrupted." },
     });
-    renderPanel();
-    fireEvent.drop(screen.getByTestId("dropzone"), { dataTransfer: { files: [pdf()] } });
+    dropPdf();
     await screen.findByText(/Queued/);
     await act(() => vi.advanceTimersByTimeAsync(2100));
     expect(await screen.findByText("This PDF is corrupted.")).toBeInTheDocument();
@@ -100,8 +102,7 @@ describe("upload", () => {
     vi.mocked(api.post).mockResolvedValue({
       data: uploaded({ status: "ready", progress: 100, duplicate_of: "d0" }),
     });
-    renderPanel();
-    fireEvent.drop(screen.getByTestId("dropzone"), { dataTransfer: { files: [pdf()] } });
+    dropPdf();
     expect(await screen.findByText("This file is already uploaded.")).toBeInTheDocument();
   });
 
