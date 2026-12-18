@@ -8,10 +8,7 @@ An enterprise multi-agent AI assistant and RAG platform for universities and hig
 > * **Cloud Database (Supabase):** PostgreSQL 17 with unified relational metadata and vector embeddings
 > * **Automated Synchronization:** Weekly cloud cron (GitHub Actions) syncing official university circulars, academic ordinances, and departmental rosters from [lkouniv.ac.in](https://www.lkouniv.ac.in/) and [udrc.lkouniv.ac.in](http://udrc.lkouniv.ac.in/)
 >
-> **Demo Accounts:**
-> * **Student Role:** `student@college.edu` | `DemoPassword123!` (CSE Department, Semester 3)
-> * **Faculty Role:** `faculty@college.edu` | `DemoPassword123!` (CSE Department Faculty)
-> * **Admin Role:** `admin@college.edu` | `DemoPassword123!` (Institutional Administrator)
+> [Try the CampusMind guest demo](https://campusmind-uol.vercel.app/demo). Try the sample course chat and study checklist without signing in.
 
 ## Overview
 
