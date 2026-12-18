@@ -1,4 +1,4 @@
-{
+export const config = {
   "buildCommand": "node scripts/build-vercel.mjs",
   "outputDirectory": "dist",
   "rewrites": [
@@ -27,4 +27,4 @@
       "destination": "/index.html"
     }
   ]
-}
+};

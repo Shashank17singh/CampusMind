@@ -8,39 +8,18 @@ and ingests new/modified documents into Supabase and the vector store.
 
 import concurrent.futures
 import hashlib
-import os
 import re
-import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
-from pathlib import Path
 
-# Add backend directory to sys.path
-BASE_DIR = Path(__file__).resolve().parent.parent
-BACKEND_DIR = BASE_DIR / "backend"
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+if __package__:
+    from .uol_environment import configure_backend, load_ingestion
+else:
+    from uol_environment import configure_backend, load_ingestion
 
-# Ensure database and environment variables
-if not os.environ.get("DATABASE_URL"):
-    env_file = BACKEND_DIR / ".env"
-    if env_file.exists():
-        from dotenv import load_dotenv
-
-        load_dotenv(env_file)
-
-if not os.environ.get("DATABASE_URL"):
-    raise RuntimeError("DATABASE_URL environment variable is required to run crawler.")
-
-os.environ.setdefault("EMBEDDING_DEVICE", "cpu")
-os.environ.setdefault("LLM_PROVIDER", "groq")
-os.environ.setdefault("ENVIRONMENT", "production")
-os.environ.setdefault("COOKIE_SECURE", "true")
-os.environ.setdefault("CELERY_EAGER", "True")
-
-BACKEND_URL = os.environ.get("BACKEND_URL", "https://shashank17singh-campusmind.hf.space")
+BACKEND_URL = configure_backend("crawler")
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) CampusMindBot/2.0"}
 
 
@@ -244,17 +223,8 @@ def run_department_expansion():
     print(f"Timestamp: {datetime.now(UTC).isoformat()}")
     print("=" * 70)
 
-    try:
-        from app.db import session_scope
-        from app.ingestion.pipeline import run_ingestion
-        from app.ingestion.service import create_document
-        from app.ingestion.tasks import build_deps
-        from app.models import Document
-    except ImportError as e:
-        print(f"Failed to load backend modules: {e}")
-        sys.exit(1)
-
-    deps = build_deps()
+    ingestion = load_ingestion()
+    deps = ingestion.build_deps()
 
     # 1. Parallel fetch of all departments
     print("\n[Step 1/3] Scanning all department portals on UDRC (IDs 1 to 65)...")
@@ -274,19 +244,19 @@ def run_department_expansion():
     indexed_count = 0
     unchanged_count = 0
 
-    with session_scope() as session:
+    with ingestion.session_scope() as session:
         for dept in dept_results:
             content_bytes = dept["content"].encode("utf-8")
             content_sha256 = hashlib.sha256(content_bytes).hexdigest()
 
             # Check if this exact content already exists in Supabase
-            existing = session.query(Document).filter(Document.sha256 == content_sha256).first()
+            existing = session.query(ingestion.Document).filter(ingestion.Document.sha256 == content_sha256).first()
             if existing:
                 unchanged_count += 1
                 continue
 
             print(f"  -> Ingesting: {dept['name']} ({dept['faculty_count']} faculty members)")
-            res = create_document(
+            res = ingestion.create_document(
                 session,
                 deps.storage,
                 filename=dept["filename"],
@@ -299,7 +269,7 @@ def run_department_expansion():
             session.commit()
 
             if not res.duplicate:
-                ok = run_ingestion(deps, res.document.id)
+                ok = ingestion.run_ingestion(deps, res.document.id)
                 if ok:
                     indexed_count += 1
                 else:
@@ -315,7 +285,7 @@ def run_department_expansion():
     print(f"Found {len(notices)} active circular notices on the central portal.")
 
     notice_indexed = 0
-    with session_scope() as session:
+    with ingestion.session_scope() as session:
         for n in notices[:20]:  # Top 20 active circulars
             notice_content = f"""# {n["title"]}
 
@@ -330,12 +300,12 @@ This is an official administrative notice issued by the University of Lucknow fo
             n_bytes = notice_content.encode("utf-8")
             n_sha256 = hashlib.sha256(n_bytes).hexdigest()
 
-            existing = session.query(Document).filter(Document.sha256 == n_sha256).first()
+            existing = session.query(ingestion.Document).filter(ingestion.Document.sha256 == n_sha256).first()
             if existing:
                 continue
 
             slug = re.sub(r"[^a-z0-9]+", "_", n["title"].lower()).strip("_")[:40]
-            res = create_document(
+            res = ingestion.create_document(
                 session,
                 deps.storage,
                 filename=f"uol_notice_{n['sno']}_{slug}.txt",
@@ -346,7 +316,7 @@ This is an official administrative notice issued by the University of Lucknow fo
                 department=None,
             )
             session.commit()
-            if not res.duplicate and run_ingestion(deps, res.document.id):
+            if not res.duplicate and ingestion.run_ingestion(deps, res.document.id):
                 notice_indexed += 1
 
     print(f"Notice Sync Result: {notice_indexed} new circular notices indexed.")

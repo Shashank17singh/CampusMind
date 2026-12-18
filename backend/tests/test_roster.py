@@ -1,13 +1,10 @@
 """Tests for roster mode: only students an admin has imported can get in, from any address."""
 
-import re
 import time
 from collections.abc import Callable, Iterator
-from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import httpx
-import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -20,37 +17,12 @@ from app.email import get_email_sender
 from app.main import create_app
 from app.models import User
 from tests.conftest import auth_header
+from tests.helpers import SpyMailer
+from tests.google_support import FakeGoogle, configure_google
 
 V1 = "/api/v1"
 CLIENT_ID = "client-123.apps.googleusercontent.com"
 GMAIL = "asha.rao@gmail.com"
-
-
-class SpyMailer:
-    """Records sent mail."""
-
-    def __init__(self) -> None:
-        self.sent: list[tuple[str, str, str]] = []
-
-    def send(self, to: str, subject: str, body: str, message_id: str | None = None) -> None:
-        self.sent.append((to, subject, body))
-
-    def last_token(self) -> str:
-        found = re.search(r"token=(\S+)", self.sent[-1][2])
-        assert found
-        return found.group(1)
-
-
-class FakeGoogle:
-    """Stands in for Google's token endpoint."""
-
-    def __init__(self) -> None:
-        self.email = GMAIL
-
-    def handler(self, request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"id_token": jwt.encode(self.claims, "k", "HS256")})
-
-    claims: dict[str, Any] = {}
 
 
 @pytest.fixture
@@ -63,10 +35,7 @@ def roster(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def google_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = get_settings()
-    monkeypatch.setattr(settings, "google_client_id", CLIENT_ID)
-    monkeypatch.setattr(settings, "google_client_secret", "secret")
-    monkeypatch.setattr(settings, "google_redirect_uri", "http://testserver/cb")
+    configure_google(monkeypatch, CLIENT_ID, "http://testserver/cb")
 
 
 @pytest.fixture

@@ -19,6 +19,16 @@ from app.llm.ollama_client import OllamaClient
 MESSAGES = [ChatMessage("user", "hello")]
 
 
+def capture_request(reply: dict[str, Any]):
+    body: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body.update(json.loads(request.content))
+        return httpx.Response(200, json=reply)
+
+    return body, handler
+
+
 class Answer(BaseModel):
     value: int
 
@@ -65,11 +75,7 @@ class TestOllama:
         assert (response.text, response.tokens_in, response.tokens_out) == ("hi", 7, 3)
 
     def test_json_schema_goes_in_the_format_field(self) -> None:
-        seen: dict[str, Any] = {}
-
-        def handler(request: httpx.Request) -> httpx.Response:
-            seen.update(json.loads(request.content))
-            return httpx.Response(200, json={"message": {"content": '{"value": 5}'}})
+        seen, handler = capture_request({"message": {"content": '{"value": 5}'}})
 
         parsed, _ = ollama(handler).complete_json(MESSAGES, Answer)
         assert parsed.value == 5
@@ -261,22 +267,14 @@ class TestGroq:
         assert (response.text, response.tokens_in, response.tokens_out) == ("hi", 11, 4)
 
     def test_reasoning_options_are_only_sent_to_gpt_oss(self) -> None:
-        seen: dict[str, Any] = {}
-
-        def handler(request: httpx.Request) -> httpx.Response:
-            seen.update(json.loads(request.content))
-            return httpx.Response(200, json=groq_reply("hi"))
+        seen, handler = capture_request(groq_reply("hi"))
 
         groq(handler, model="llama-3.3-70b-versatile").complete(MESSAGES)
         assert "reasoning_effort" not in seen
         assert "include_reasoning" not in seen
 
     def test_json_mode_puts_the_schema_in_the_prompt(self) -> None:
-        seen: dict[str, Any] = {}
-
-        def handler(request: httpx.Request) -> httpx.Response:
-            seen.update(json.loads(request.content))
-            return httpx.Response(200, json=groq_reply('{"value": 5}'))
+        seen, handler = capture_request(groq_reply('{"value": 5}'))
 
         parsed, _ = groq(handler).complete_json(MESSAGES, Answer, system="Count.")
         assert parsed.value == 5
@@ -369,5 +367,5 @@ class TestGroqSettings:
     def test_production_needs_a_groq_key(self) -> None:
         secure = {"environment": "production", "secret_key": "s" * 40, "cookie_secure": True}
         with pytest.raises(ValueError, match="GROQ_API_KEY"):
-            Settings(llm_provider="groq", **secure)
-        Settings(llm_provider="groq", groq_api_key="gsk-test", **secure)
+            Settings(llm_provider="groq", groq_api_key="", _env_file=None, **secure)
+        Settings(llm_provider="groq", groq_api_key="gsk-test", _env_file=None, **secure)

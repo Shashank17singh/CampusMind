@@ -65,6 +65,14 @@ const ANSWER: ChatEvent[] = [
   { event: "done", data: { intent: "qa", latency_ms: 10 } },
 ];
 
+async function sendChatMessage(message = "fee?") {
+  const user = userEvent.setup();
+  renderChat("/chat/c1");
+  await user.type(screen.getByLabelText("Your message"), message);
+  await user.click(screen.getByRole("button", { name: "Send" }));
+  return user;
+}
+
 describe("chat", () => {
   beforeEach(mockApi);
 
@@ -76,10 +84,7 @@ describe("chat", () => {
 
   it("streams an answer into the conversation", async () => {
     streamEvents(ANSWER);
-    const user = userEvent.setup();
-    renderChat("/chat/c1");
-    await user.type(screen.getByLabelText("Your message"), "What is the fee?");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    await sendChatMessage("What is the fee?");
     const log = screen.getByRole("log");
     expect(await within(log).findByText("What is the fee?")).toBeInTheDocument();
     expect(await within(log).findByText(/The fee is 800/)).toBeInTheDocument();
@@ -87,10 +92,7 @@ describe("chat", () => {
 
   it("opens the right source from a citation chip", async () => {
     streamEvents(ANSWER);
-    const user = userEvent.setup();
-    renderChat("/chat/c1");
-    await user.type(screen.getByLabelText("Your message"), "fee?");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    const user = await sendChatMessage();
     await user.click(await screen.findByRole("button", { name: "Source 2: Fee Circular" }));
     const panel = screen.getByRole("complementary", { name: "Source" });
     expect(within(panel).getByText("The fee is 800 rupees.")).toBeInTheDocument();
@@ -101,10 +103,7 @@ describe("chat", () => {
 
   it("sends a suggested follow-up when pressed", async () => {
     streamEvents(ANSWER);
-    const user = userEvent.setup();
-    renderChat("/chat/c1");
-    await user.type(screen.getByLabelText("Your message"), "fee?");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    const user = await sendChatMessage();
     await user.click(await screen.findByRole("button", { name: "When is it due?" }));
     await waitFor(() => expect(sse.streamMessage).toHaveBeenCalledTimes(2));
     expect(vi.mocked(sse.streamMessage).mock.calls[1][1]).toBe("When is it due?");
@@ -112,10 +111,7 @@ describe("chat", () => {
 
   it("offers reasons on a thumbs down and posts the choice", async () => {
     streamEvents(ANSWER);
-    const user = userEvent.setup();
-    renderChat("/chat/c1");
-    await user.type(screen.getByLabelText("Your message"), "fee?");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    const user = await sendChatMessage();
     await user.click(await screen.findByRole("button", { name: "Not helpful" }));
     await user.click(screen.getByRole("button", { name: "Outdated" }));
     expect(api.post).toHaveBeenCalledWith("/messages/m1/feedback", {
@@ -126,10 +122,7 @@ describe("chat", () => {
 
   it("puts a failed rating back and says so", async () => {
     streamEvents(ANSWER);
-    const user = userEvent.setup();
-    renderChat("/chat/c1");
-    await user.type(screen.getByLabelText("Your message"), "fee?");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    const user = await sendChatMessage();
     const helpful = await screen.findByRole("button", { name: "Helpful" });
     vi.mocked(api.post).mockRejectedValueOnce(new Error("down"));
     await user.click(helpful);
@@ -147,10 +140,7 @@ describe("chat", () => {
           aborter.addEventListener("abort", () => reject(new Error("aborted")));
         }),
     );
-    const user = userEvent.setup();
-    renderChat("/chat/c1");
-    await user.type(screen.getByLabelText("Your message"), "fee?");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    const user = await sendChatMessage();
     await user.click(await screen.findByRole("button", { name: "Stop generating" }));
     expect(signal?.aborted).toBe(true);
     expect(await screen.findByRole("button", { name: "Send" })).toBeInTheDocument();
@@ -165,10 +155,7 @@ describe("chat", () => {
         data: { code: "llm_unavailable", message: "The assistant is unavailable.", trace_id: "t" },
       },
     ]);
-    const user = userEvent.setup();
-    renderChat("/chat/c1");
-    await user.type(screen.getByLabelText("Your message"), "fee?");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    await sendChatMessage();
     expect(await screen.findByRole("alert")).toHaveTextContent("The assistant is unavailable.");
   });
 
