@@ -20,6 +20,12 @@ const renderLogin = (path = "/login") => renderPage(<LoginPage />, path);
 describe("login page", () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it("links to a public guest demo", () => {
+    vi.spyOn(api, "get").mockResolvedValue({ data: { google: false } });
+    renderLogin();
+    expect(screen.getByRole("link", { name: "Try the guest demo" })).toHaveAttribute("href", "/demo");
+  });
+
   it("offers Google when the server has it configured", async () => {
     vi.spyOn(api, "get").mockResolvedValue({ data: { google: true } });
     renderLogin();

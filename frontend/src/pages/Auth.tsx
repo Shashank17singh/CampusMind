@@ -114,17 +114,10 @@ export function LoginPage() {
           {login.isPending ? "Logging in" : "Log in"}
         </Button>
       </form>
-      <div className="mt-2">
-        <button
-          type="button"
-          onClick={() => {
-            setEmail("student@college.edu");
-            setPassword("DemoPassword123!");
-          }}
-          className={buttonClasses("ghost", "w-full text-xs text-muted hover:text-ink border border-dashed border-rule")}
-        >
-          Use demo credentials (student@college.edu)
-        </button>
+      <div className="mt-3">
+        <Link to="/demo" className={buttonClasses("secondary", "w-full")}>
+          Try the guest demo
+        </Link>
       </div>
       <div className="mt-3 space-y-2">
         {providers.data?.google ? (
