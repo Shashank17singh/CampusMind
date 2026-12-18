@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Suspense, lazy, useEffect, useRef } from "react";
+import { Navigate, Route, Routes, useMatch } from "react-router-dom";
 
 import { api, refreshAccessToken } from "./api/client";
 import type { User } from "./api/types";
@@ -17,6 +17,7 @@ import { useAuth } from "./stores/auth";
 // Pages load on demand, so a student never downloads the admin charts.
 const AdminPage = lazy(() => import("./pages/Admin").then((m) => ({ default: m.AdminPage })));
 const ChatPage = lazy(() => import("./pages/Chat").then((m) => ({ default: m.ChatPage })));
+const DemoPage = lazy(() => import("./pages/Demo"));
 const FacultyPage = lazy(() => import("./pages/Faculty").then((m) => ({ default: m.FacultyPage })));
 const PlannerPage = lazy(() => import("./pages/Planner").then((m) => ({ default: m.PlannerPage })));
 const RemindersPage = lazy(() =>
@@ -30,19 +31,23 @@ const NotFoundPage = lazy(() =>
 );
 
 /** Restore the session from the refresh cookie when the app loads. */
-function useSessionRestore(): void {
+function useSessionRestore(enabled: boolean): void {
+  const started = useRef(false);
   useEffect(() => {
+    if (!enabled || started.current) return;
+    started.current = true;
     const { setUser, setReady, clear } = useAuth.getState();
     refreshAccessToken()
       .then(() => api.get<User>("/users/me"))
       .then((response) => setUser(response.data))
       .catch(() => clear())
       .finally(setReady);
-  }, []);
+  }, [enabled]);
 }
 
 export function App() {
-  useSessionRestore();
+  const demo = useMatch("/demo");
+  useSessionRestore(!demo);
   return (
     <Suspense
       fallback={
@@ -53,6 +58,7 @@ export function App() {
     >
       <Routes>
         <Route path="/" element={<Navigate to="/chat" replace />} />
+        <Route path="/demo" element={<DemoPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
