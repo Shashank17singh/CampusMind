@@ -1,0 +1,16 @@
+name: jscpd gate
+on:
+  push:
+    branches: [main, master, 'ci/jscpd-gate']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  jscpd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: Shashank17singh/Shashank17singh/.github/actions/jscpd-gate@c2678d726e54f031396bcee0577e49d6ba67ead3
