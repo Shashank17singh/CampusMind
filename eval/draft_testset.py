@@ -19,10 +19,14 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __package__:
+    from .dataset import Category, LabelledQuestion, save_testset, summarize
+    from .eval_paths import configure_eval_paths
+else:
+    from dataset import Category, LabelledQuestion, save_testset, summarize
+    from eval_paths import configure_eval_paths
 
-from dataset import Category, LabelledQuestion, save_testset, summarize
+configure_eval_paths()
 
 DRAFT_SYSTEM = """You write test questions for a college document assistant. From the document,
 write questions a student might really ask, each with the answer the document gives. Use only

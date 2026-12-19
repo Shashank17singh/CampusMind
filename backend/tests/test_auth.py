@@ -39,27 +39,12 @@ from app.rag.service import get_rag_pipeline
 from app.vectorstore import get_vector_store
 from app.vectorstore.embeddings import get_embedder
 from tests.conftest import auth_header
-from tests.helpers import FakeLLM, HashingEmbedder
+from tests.helpers import FakeLLM, HashingEmbedder, SpyMailer
 from tests.test_vectorstore import add_ready_document
 
 PASSWORD = "correct horse battery"
 NEW_PASSWORD = "a brand new password"
 EMAIL = "asha@college.edu"
-
-
-class SpyMailer:
-    """Keeps sent messages, and can read tokens out of the links."""
-
-    def __init__(self) -> None:
-        self.sent: list[tuple[str, str, str]] = []
-
-    def send(self, to: str, subject: str, body: str) -> None:
-        self.sent.append((to, subject, body))
-
-    def last_token(self) -> str:
-        found = re.search(r"token=(\S+)", self.sent[-1][2])
-        assert found is not None
-        return found.group(1)
 
 
 @pytest.fixture
@@ -798,8 +783,15 @@ class TestDocumentPermissions:
         user = User(id=uuid.uuid4(), role="faculty", department=None)
         assert not can_manage_document(user, Document(department=None, uploader_id=uuid.uuid4()))
 
-    def test_faculty_can_delete_their_departments_document(
+    @pytest.mark.parametrize(
+        ("department", "expected_status"),
+        [("CSE", 204), ("ECE", 403)],
+        ids=["own-department", "other-department"],
+    )
+    def test_faculty_document_delete_permissions(
         self,
+        department: str,
+        expected_status: int,
         docs_api: TestClient,
         db: Session,
         store: StubStore,
@@ -808,26 +800,14 @@ class TestDocumentPermissions:
         document_id, _ = add_ready_document(db, "text", department="CSE")
         response = docs_api.delete(
             f"/api/v1/documents/{document_id}",
-            headers=auth_header(make_user("faculty", department="CSE")),
+            headers=auth_header(make_user("faculty", department=department)),
         )
-        assert response.status_code == 204
-        assert store.deleted == [document_id]
-        assert db.scalar(select(AuditLog).where(AuditLog.action == "document.delete"))
-
-    def test_faculty_cannot_delete_another_departments_document(
-        self,
-        docs_api: TestClient,
-        db: Session,
-        store: StubStore,
-        make_user: Callable[..., User],
-    ) -> None:
-        document_id, _ = add_ready_document(db, "text", department="CSE")
-        response = docs_api.delete(
-            f"/api/v1/documents/{document_id}",
-            headers=auth_header(make_user("faculty", department="ECE")),
-        )
-        assert response.status_code == 403
-        assert store.deleted == []
+        assert response.status_code == expected_status
+        if expected_status == 204:
+            assert store.deleted == [document_id]
+            assert db.scalar(select(AuditLog).where(AuditLog.action == "document.delete"))
+        else:
+            assert store.deleted == []
 
     def test_supersede_hides_the_vectors(
         self,
@@ -1060,25 +1040,26 @@ class TestSharedDepartmentSettings:
 
 
 class TestRosterDepartment:
-    def test_a_student_cannot_change_department_in_roster_mode(
-        self, client: TestClient, make_user: Callable[..., User], monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    @pytest.fixture
+    def roster_student(self, make_user: Callable[..., User], monkeypatch: pytest.MonkeyPatch) -> User:
         monkeypatch.setattr(get_settings(), "registration_mode", "roster")
-        user = make_user(department="CSE-AI")
+        return make_user(department="CSE-AI")
+
+    def test_a_student_cannot_change_department_in_roster_mode(
+        self, client: TestClient, roster_student: User
+    ) -> None:
         response = client.patch(
-            "/api/v1/users/me", headers=auth_header(user), json={"department": "CSE"}
+            "/api/v1/users/me", headers=auth_header(roster_student), json={"department": "CSE"}
         )
         assert response.status_code == 403
         assert "admin" in response.json()["error"]["message"].lower()
 
     def test_other_fields_still_change_in_roster_mode(
-        self, client: TestClient, make_user: Callable[..., User], monkeypatch: pytest.MonkeyPatch
+        self, client: TestClient, roster_student: User
     ) -> None:
-        monkeypatch.setattr(get_settings(), "registration_mode", "roster")
-        user = make_user(department="CSE-AI")
         response = client.patch(
             "/api/v1/users/me",
-            headers=auth_header(user),
+            headers=auth_header(roster_student),
             json={"semester": 8, "department": "CSE-AI"},
         )
         assert response.status_code == 200

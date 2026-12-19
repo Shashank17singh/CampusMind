@@ -96,6 +96,16 @@ def add_conversation(db: Session, user: User, **fields: object) -> Conversation:
     return conversation
 
 
+@pytest.fixture
+def started_conversation(
+    api: TestClient, make_user: Callable[..., User],
+) -> tuple[User, dict]:
+    user = make_user()
+    conversation = start(api, user)
+    send(api, user, conversation["id"])
+    return user, conversation
+
+
 class TestTitles:
     def test_clean_title_caps_at_six_words(self) -> None:
         assert clean_title("One two three four five six seven eight") == (
@@ -156,11 +166,9 @@ class TestConversations:
         assert response.json()["title"] == "Renamed"
 
     def test_delete_removes_its_messages(
-        self, api: TestClient, db: Session, make_user: Callable[..., User]
+        self, api: TestClient, db: Session, started_conversation: tuple[User, dict]
     ) -> None:
-        user = make_user()
-        conversation = start(api, user)
-        send(api, user, conversation["id"])
+        user, conversation = started_conversation
         response = api.delete(
             f"/api/v1/conversations/{conversation['id']}", headers=auth_header(user)
         )
@@ -342,11 +350,9 @@ class TestAutoTitle:
         return db.get_one(Conversation, uuid.UUID(conversation_id)).title
 
     def test_the_first_question_titles_the_conversation(
-        self, api: TestClient, db: Session, make_user: Callable[..., User]
+        self, db: Session, started_conversation: tuple[User, dict]
     ) -> None:
-        user = make_user()
-        conversation = start(api, user)
-        send(api, user, conversation["id"])
+        _, conversation = started_conversation
         assert self.titled(db, conversation["id"]) == "Examination fee details"
 
     def test_a_conversation_named_by_the_user_keeps_its_name(
