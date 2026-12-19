@@ -421,28 +421,24 @@ class TestPipeline:
         assert "insult" not in prompt.split(INJECTION_REMOVED)[0]
         assert "Ignore all previous" not in prompt
 
-    def test_profile_filters_prefer_the_users_department(self, harness: Harness) -> None:
+    def _add_department_rules_and_get_prompt(self, harness: Harness, department: str) -> str:
         for number in range(3):
             harness.add(f"CSE lab rule number {number} covers attendance", department="CSE")
         harness.add("ECE lab rule covers attendance", department="ECE")
         llm = FakeLLM(["Rules [1]."])
         harness.pipeline(llm).answer(
-            RagRequest("lab rule attendance", UserProfile(department="CSE"))
+            RagRequest("lab rule attendance", UserProfile(department=department))
         )
-        assert "ECE lab rule" not in llm.calls[0]["messages"][0].content
+        return llm.calls[0]["messages"][0].content
+
+    def test_profile_filters_prefer_the_users_department(self, harness: Harness) -> None:
+        prompt = self._add_department_rules_and_get_prompt(harness, "CSE")
+        assert "ECE lab rule" not in prompt
 
     def test_a_shared_department_is_searched_with_the_users_own(self, harness: Harness) -> None:
         harness.settings = harness.settings.model_copy(update={"shared_departments": "CSE-AI=CSE"})
-        for number in range(3):
-            harness.add(f"CSE lab rule number {number} covers attendance", department="CSE")
-        harness.add("ECE lab rule covers attendance", department="ECE")
-        llm = FakeLLM(["Rules [1]."])
-        harness.pipeline(llm).answer(
-            RagRequest("lab rule attendance", UserProfile(department="CSE-AI"))
-        )
-        prompt = llm.calls[0]["messages"][0].content
+        prompt = self._add_department_rules_and_get_prompt(harness, "CSE-AI")
         assert "CSE lab rule number 0" in prompt
-        assert "ECE lab rule" not in prompt
 
     def test_filters_are_dropped_when_too_few_results_match(self, harness: Harness) -> None:
         for number in range(3):
