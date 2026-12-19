@@ -2,7 +2,7 @@
 
 Tools for measuring CampusMind, and for producing the tables and charts in the report and paper.
 
-**No result in this repository is a finding yet.** `eval/results/synthetic-smoke/` only shows that the tools run, on invented documents. Real results come from the corpus below, once its questions have been checked by a person.
+**No result in this repository is a finding yet.** `eval/results/synthetic-smoke/` only shows that the tools run, on invented documents. The checked-in [synthetic experiment records](results/synthetic-smoke/experiments.json.gz) are gzip-compressed JSON. Real results come from the corpus below, once its questions have been checked by a person.
 
 ## The corpus
 
