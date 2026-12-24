@@ -1,6 +1,6 @@
 # CampusMind
 
-An enterprise multi-agent AI assistant and RAG platform for universities and higher-education institutions, deployed for the **University of Lucknow (UoL)** across all 7 faculties, 60+ academic departments, and central administrative bodies. Answers questions from official university ordinances, syllabi, guidelines, and circulars with verifiable citations, and orchestrates specialized LangGraph agents for study planning, reminders, and note summarization.
+An multi-agent AI assistant and RAG platform for universities and higher-education institutions, designed around **University of Lucknow (UoL)** public documents, with a catalog of official sources. Answers questions from official university ordinances, syllabi, guidelines, and circulars with verifiable citations, and orchestrates specialized LangGraph agents for study planning, reminders, and note summarization.
 
 > **Live Deployments:**
 > * **Interactive Web Platform (Vercel):** [campusmind-uol.vercel.app](https://campusmind-uol.vercel.app/)
@@ -9,6 +9,12 @@ An enterprise multi-agent AI assistant and RAG platform for universities and hig
 > * **Automated Synchronization:** Weekly cloud cron (GitHub Actions) syncing official university circulars, academic ordinances, and departmental rosters from [lkouniv.ac.in](https://www.lkouniv.ac.in/) and [udrc.lkouniv.ac.in](http://udrc.lkouniv.ac.in/)
 >
 > [Try the CampusMind guest demo](https://campusmind-uol.vercel.app/demo). Try the sample course chat and study checklist without signing in.
+
+## Verified scope and validation
+
+- **Functional / data scope:** The [University of Lucknow corpus manifest](eval/corpus/lucknow.json) catalogues **34 public document sources**; [draft evaluation set](eval/data/testset_draft.json) contains **67 draft questions** requiring human verification. The documents are downloaded separately and are not a count of live indexed files.
+- **Automated validation:** 1,234 backend tests passed (1 skipped, 2 deselected; non-model test selection) and 34 frontend tests passed ([GitHub Actions run, 2026-12-18](https://github.com/Shashank17singh/CampusMind/actions/runs/50387782060), commit `c46d9b1`). No measured statement or branch coverage percentage was verified.
+- **Measurement limits:** The [synthetic smoke report](eval/results/synthetic-smoke/experiments.md) explicitly says its retrieval scores must not be reported as findings. No human-reviewed retrieval accuracy, actual student count, or production latency is claimed.
 
 ## Overview
 
