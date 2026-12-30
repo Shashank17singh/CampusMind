@@ -12,6 +12,8 @@ jobs:
     name: Sync Official UoL Documents
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
 
     steps:
       - name: Check out repository
@@ -39,3 +41,9 @@ jobs:
           CELERY_EAGER: "True"
         run: |
           uv run python ../scripts/sync_uol_weekly.py
+
+      - name: Commit updated document count in README.md
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --quiet README.md || (git add README.md && git commit -m "chore: update indexed UoL document count" && git push)

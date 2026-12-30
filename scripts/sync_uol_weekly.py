@@ -288,6 +288,26 @@ def sync_documents():
     except Exception as de:
         print(f"[Weekly Sync] Department expansion notice: {de}")
 
+    # Update live indexed document count in README.md
+    try:
+        from pathlib import Path
+
+        with ingestion.session_scope() as session:
+            total_docs = session.query(ingestion.Document).count()
+        readme_path = Path(__file__).resolve().parent.parent / "README.md"
+        if readme_path.exists() and total_docs > 0:
+            content = readme_path.read_text(encoding="utf-8")
+            updated_content = re.sub(
+                r"<!-- UOL_DOC_COUNT -->.*?<!-- /UOL_DOC_COUNT -->",
+                f"<!-- UOL_DOC_COUNT -->**{total_docs:,} live indexed documents**<!-- /UOL_DOC_COUNT -->",
+                content,
+            )
+            if updated_content != content:
+                readme_path.write_text(updated_content, encoding="utf-8")
+                print(f"[Weekly Sync] Updated README.md doc count to {total_docs:,}.")
+    except Exception as re_exc:
+        print(f"[Weekly Sync] README doc-count update notice: {re_exc}")
+
 
 if __name__ == "__main__":
     sync_documents()

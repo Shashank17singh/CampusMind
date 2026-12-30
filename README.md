@@ -1,6 +1,19 @@
-# CampusMind
+<div align="center">
 
-An multi-agent AI assistant and RAG platform for universities and higher-education institutions, designed around **University of Lucknow (UoL)** public documents, with a catalog of official sources. Answers questions from official university ordinances, syllabi, guidelines, and circulars with verifiable citations, and orchestrates specialized LangGraph agents for study planning, reminders, and note summarization.
+# CampusMind - Multi-Agent University AI & RAG Platform
+
+**A multi-agent AI assistant and RAG platform for universities built around University of Lucknow public documents with verifiable citations**
+
+![LangGraph](https://img.shields.io/badge/LangGraph-Multi--Agent-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-Frontend-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-ZeroGPU%20API-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%2017-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+
+</div>
+
+---
+
+![CampusMind System Architecture](CampusMind.jpg)
 
 > **Live Deployments:**
 > * **Interactive Web Platform (Vercel):** [campusmind-uol.vercel.app](https://campusmind-uol.vercel.app/)
@@ -12,7 +25,7 @@ An multi-agent AI assistant and RAG platform for universities and higher-educati
 
 ## Verified scope and validation
 
-- **Functional / data scope:** The [University of Lucknow corpus manifest](eval/corpus/lucknow.json) catalogues **34 public document sources**; [draft evaluation set](eval/data/testset_draft.json) contains **67 draft questions** requiring human verification. The documents are downloaded separately and are not a count of live indexed files.
+- **Functional / data scope:** The [University of Lucknow corpus manifest](eval/corpus/lucknow.json) catalogues **34 public document sources** (currently <!-- UOL_DOC_COUNT -->**34+ live indexed documents**<!-- /UOL_DOC_COUNT --> synced weekly from `lkouniv.ac.in`); [draft evaluation set](eval/data/testset_draft.json) contains **67 draft questions** requiring human verification.
 - **Automated validation:** 1,234 backend tests passed (1 skipped, 2 deselected; non-model test selection) and 34 frontend tests passed ([GitHub Actions run, 2026-12-18](https://github.com/Shashank17singh/CampusMind/actions/runs/50387782060), commit `c46d9b1`). No measured statement or branch coverage percentage was verified.
 - **Measurement limits:** The [synthetic smoke report](eval/results/synthetic-smoke/experiments.md) explicitly says its retrieval scores must not be reported as findings. No human-reviewed retrieval accuracy, actual student count, or production latency is claimed.
 
