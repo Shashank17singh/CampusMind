@@ -22,7 +22,7 @@ _CHARACTER_MAP = str.maketrans(
         "“": '"',
         "”": '"',
         "–": "-",
-        " - ": "-",
+        "\u2014": "-",
         " ": " ",
         "­": "",
         "​": "",
@@ -33,7 +33,7 @@ _PAGE_NUMBER_LINE = re.compile(
     r"^[\W\d]*$"  # 12, - 12 -, 3/9
     r"|^page\s+\d+"  # Page 3, Page 3 of 9
     r"|\bpage\s+\d+\s*(of|/)\s*\d+\W*$"  # Syllabus page 3 of 9
-    r"|[|•·:– - -]\s*page\s+\d+\W*$",  # CSE Department | Page 3
+    r"|[|•·:–\u2014-]\s*page\s+\d+\W*$",  # CSE Department | Page 3
     re.IGNORECASE,
 )
 _LIST_ITEM = re.compile(
